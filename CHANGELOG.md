@@ -4,6 +4,18 @@ All notable changes to this project are documented here.
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.7.3] - 2026-12-09
+
+### Changed
+
+- **Remote connector:** updated the OAuth library it is built on. The connector now
+  keeps a copy of Claude's public client document for up to 24 hours, so sign-ins and
+  hourly renewals keep working if claude.ai briefly can't serve it. This costs about
+  one extra KV write an hour.
+- Updated the Cloudflare Workers type declarations, Node type declarations and Vitest
+  used for development.
+- Updated the Cloudflare deployment template to use `@mjucius/cozi-mcp` 2.7.2.
+
 ## [2.7.2] - 2026-11-27
 
 ### Changed
@@ -413,6 +425,7 @@ tools to 12 — see the migration table in the README.
 
 Initial Python release.
 
+[2.7.3]: https://github.com/mjucius/cozi_mcp/compare/v2.7.2...v2.7.3
 [2.7.2]: https://github.com/mjucius/cozi_mcp/compare/v2.7.1...v2.7.2
 [2.7.1]: https://github.com/mjucius/cozi_mcp/compare/v2.7.0...v2.7.1
 [2.7.0]: https://github.com/mjucius/cozi_mcp/compare/v2.6.0...v2.7.0
