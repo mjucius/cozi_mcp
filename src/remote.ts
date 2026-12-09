@@ -135,9 +135,10 @@ function signInPage(url: URL, authRequest: AuthRequest, error?: string): Respons
 }
 
 /**
- * GET shows the sign-in form; POST checks it and completes the authorization. Nothing is
- * written to KV until Cozi has accepted the password, so an anonymous visitor costs
- * nothing from the free plan's daily write quota.
+ * GET shows the sign-in form; POST checks it and completes the authorization. No grant is
+ * written to KV until Cozi has accepted the password. All an anonymous visitor can cost
+ * the free plan's daily write quota is the provider's copy of Claude's client document:
+ * one key, rewritten at most once an hour.
  */
 export async function handleAuthorize(request: Request, env: SignInEnv, login: CoziLogin = coziLogin): Promise<Response> {
   const url = new URL(request.url);
