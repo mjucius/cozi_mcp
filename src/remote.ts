@@ -1,7 +1,9 @@
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
+import { CallToolRequestSchema, InitializeRequestSchema, JSONRPCMessageSchema } from '@modelcontextprotocol/sdk/types.js';
 import type { AuthRequest, OAuthHelpers } from '@cloudflare/workers-oauth-provider';
 import { AuthenticationError, CoziClient, type CoziSession } from './cozi/index.js';
 import createServer, { SERVER_VERSION } from './server.js';
+import { localNow } from './tools/untrusted.js';
 
 /**
  * The remote Worker's request handling, kept free of `cloudflare:workers` imports so the
@@ -225,6 +227,40 @@ export async function handleMcp(request: Request, props: RemoteProps, deps: McpD
   const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
   await server.connect(transport);
   return transport.handleRequest(request);
+}
+
+/**
+ * Run the costly first-time work while the Worker loads, which Cloudflare counts as startup
+ * rather than against a request's 10 ms of CPU. A connector used a few times a day answers
+ * most requests from a cold isolate. The first time-zone lookup alone measured ~6 ms in
+ * workerd, though only once per process; building a server and its schemas, ~1 ms.
+ *
+ * Only synchronous work is allowed at load: no I/O, timers or random values. A failure is
+ * swallowed because it costs only speed, whereas a throw here would stop the Worker from
+ * starting, and with it the self-update that could deliver a fix. Returns whether it ran.
+ */
+export function warmUp(): boolean {
+  try {
+    localNow(new Date(0), 'America/New_York');
+    createServer({
+      config: { username: '', password: '' },
+      getClient: () => Promise.reject(new Error('warm-up only')),
+    });
+    const initialize = {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'initialize',
+      params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'warm-up', version: '1' } },
+    };
+    const call = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'today', arguments: {} } };
+    JSONRPCMessageSchema.parse(initialize);
+    InitializeRequestSchema.parse(initialize);
+    JSONRPCMessageSchema.parse(call);
+    CallToolRequestSchema.parse(call);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export interface UpdateStatus {
