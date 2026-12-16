@@ -11,7 +11,7 @@ Node 22+/TypeScript MCP server that exposes Cozi Family Organizer (lists + calen
 ## Development Commands
 
 - `npm install` — install dependencies
-- `npm test` — vitest (263 tests, mocks `CoziClient` at the boundary; no creds needed)
+- `npm test` — vitest (264 tests, mocks `CoziClient` at the boundary; no creds needed)
 - `npm run test:live` — live conformance suite against the real Cozi API (`tests/live/`; reads `creds.env` or `COZI_USERNAME`/`COZI_PASSWORD`, skips without them). ~43 tests, ~2.5 min, self-cleaning. **Required before every release** — see Testing.
 - `npm run typecheck` — `tsc --noEmit`
 - `npm run build` — tsup → `dist/server.js` + `dist/bin.js` + `dist/worker.js`
@@ -36,6 +36,7 @@ Node 22+/TypeScript MCP server that exposes Cozi Family Organizer (lists + calen
   - `models.ts` — Zod schemas with `.transform()` for camelCase↔snake_case wire mapping.
   - `appointment-payloads.ts` — `toApiCreate/Edit/DeleteFormat()` builders for the three Cozi appointment payload shapes.
   - `errors.ts` — `CoziError` hierarchy.
+- zod is always `import * as z from 'zod'`. `import { z }` bundles every zod locale and grows `dist/worker.js` by about 55%; `tests/version-consistency.test.ts` refuses it.
 - `src/tools/` — 15 of the 16 MCP tools; `server_version` is registered in `createServer`, next to `SERVER_VERSION`. Each tool has a `*Handler` function (directly testable); each file has one registrar (`registerCalendarTools`, `registerListTools`, `registerItemTools`, `registerFamilyMembersTool`) that `registerCoziTools` in `index.ts` calls.
   - `projections.ts` — `slimPerson` / `slimListSummary` / `slimItem` / `slimAppt`. **Wire keys are exact strings** (`type`, `item_count`, `all_day` — not `listType`, `itemCount`, `allDay`).
   - `parsers.ts` — `parseIsoDateTime`, `parseListType`.
@@ -92,7 +93,7 @@ Three credential entry points. The two stdio ones share the downstream `getClien
 - `tests/helpers/factories.ts` — `makePerson` / `makeItem` / `makeList` / `makeAppointment` (mirrors prior `conftest.py` factories).
 - `tests/helpers/mock-client.ts` — `makeMockClient()` returns a stand-in with `vi.fn()` for each method.
 
-263 tests total, ~3s wall time, no network access required. `npm test` is the source of truth for counts.
+264 tests total, ~3s wall time, no network access required. `npm test` is the source of truth for counts.
 
 ### Live conformance suite (`tests/live/`, `npm run test:live`)
 
@@ -107,7 +108,7 @@ Rules for this suite: assertions are exact (no `<=`), every claim about wire sem
 
 ## Deployment
 
-Release gate, in order: `npm run typecheck`, `npm test`, `npm run test:live` (all green, sandbox months empty afterwards), then bump `package.json`, `manifest.json`, `package-lock.json` (root + `packages[""]`) and `SERVER_VERSION` in `src/server.ts`, date the changelog entry, and add its compare link. When the release workflow reaches `sign-worker`, approve it in GitHub so it signs for the remote Workers (below); Dependabot (`.github/dependabot.yml`) then opens the PR that moves `deploy/cloudflare`'s pin to the new version; merge it once CI passes. Dependabot updates the template's `package-lock.json` in the same PR. Some majors are held back on purpose (TypeScript 7, zod 4, and Node types past 22); the reasons are in `.github/dependabot.yml`.
+Release gate, in order: `npm run typecheck`, `npm test`, `npm run test:live` (all green, sandbox months empty afterwards), then bump `package.json`, `manifest.json`, `package-lock.json` (root + `packages[""]`) and `SERVER_VERSION` in `src/server.ts`, date the changelog entry, and add its compare link. When the release workflow reaches `sign-worker`, approve it in GitHub so it signs for the remote Workers (below); Dependabot (`.github/dependabot.yml`) then opens the PR that moves `deploy/cloudflare`'s pin to the new version; merge it once CI passes. Dependabot updates the template's `package-lock.json` in the same PR. Some majors are held back on purpose (TypeScript 7, and Node types past 22); the reasons are in `.github/dependabot.yml`.
 
 ### Remote Worker (Cloudflare template + signed self-update)
 

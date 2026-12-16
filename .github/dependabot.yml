@@ -20,10 +20,6 @@ updates:
       # TypeScript 7 has no compiler API, which tsup needs to build dist/server.d.ts.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
-      # zod 4 grows dist/worker.js by about 56%, too close to the Worker's CPU limit during a
-      # self-update. Tool input is already capped by maxToolInputElements (GHSA-mrhx-c7xc-m3w5).
-      - dependency-name: "zod"
-        update-types: ["version-update:semver-major"]
 
   # The Cloudflare template: move its pin to each new release so new installs start on it.
   # Wrangler stays pinned by hand; CI builds the template against every commit.

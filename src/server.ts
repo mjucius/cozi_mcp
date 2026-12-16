@@ -1,6 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { jsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/types.js';
-import { z } from 'zod';
+import * as z from 'zod';
 import { AuthenticationError, CoziClient } from './cozi/index.js';
 import { SERVER_INSTRUCTIONS } from './instructions.js';
 import { registerCoziTools } from './tools/index.js';

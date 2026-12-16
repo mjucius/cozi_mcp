@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { z } from 'zod';
+import * as z from 'zod';
 import { CoziClient, ResourceNotFoundError } from '../cozi/index.js';
 import { ID_RE } from '../cozi/client.js';
 import { parseListType } from './parsers.js';
