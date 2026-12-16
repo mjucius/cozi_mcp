@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -28,4 +28,13 @@ describe('version consistency', () => {
   it('ships at least one self-update signing key', () => {
     expect(Object.values(UPDATE_KEYS).filter((k) => /^[A-Za-z0-9+/]{43}=$/.test(k)).length).toBeGreaterThan(0);
   });
+});
+
+// `import { z } from 'zod'` can't be tree-shaken: it bundles every zod locale and grows
+// dist/worker.js by about 55%, which every self-update then has to download and hash.
+it('imports zod only as a namespace', () => {
+  const files = globSync('src/**/*.ts', { cwd: repoRoot });
+  expect(files.length).toBeGreaterThan(0);
+  const bad = files.filter((f) => /import\s*(type\s*)?\{[^}]*\}\s*from 'zod'/.test(readFileSync(join(repoRoot, f), 'utf8')));
+  expect(bad).toEqual([]);
 });

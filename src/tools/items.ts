@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { z } from 'zod';
+import * as z from 'zod';
 import { CoziClient, type CoziItem, ItemStatus } from '../cozi/index.js';
 import { ID_RE } from '../cozi/client.js';
 import { toolResult } from './untrusted.js';
