@@ -11,7 +11,7 @@ Node 22+/TypeScript MCP server that exposes Cozi Family Organizer (lists + calen
 ## Development Commands
 
 - `npm install` — install dependencies
-- `npm test` — vitest (263 tests, mocks `CoziClient` at the boundary; no creds needed)
+- `npm test` — vitest (264 tests, mocks `CoziClient` at the boundary; no creds needed)
 - `npm run test:live` — live conformance suite against the real Cozi API (`tests/live/`; reads `creds.env` or `COZI_USERNAME`/`COZI_PASSWORD`, skips without them). ~43 tests, ~2.5 min, self-cleaning. **Required before every release** — see Testing.
 - `npm run typecheck` — `tsc --noEmit`
 - `npm run build` — tsup → `dist/server.js` + `dist/bin.js` + `dist/worker.js`
@@ -92,7 +92,7 @@ Three credential entry points. The two stdio ones share the downstream `getClien
 - `tests/helpers/factories.ts` — `makePerson` / `makeItem` / `makeList` / `makeAppointment` (mirrors prior `conftest.py` factories).
 - `tests/helpers/mock-client.ts` — `makeMockClient()` returns a stand-in with `vi.fn()` for each method.
 
-263 tests total, ~3s wall time, no network access required. `npm test` is the source of truth for counts.
+264 tests total, ~3s wall time, no network access required. `npm test` is the source of truth for counts.
 
 ### Live conformance suite (`tests/live/`, `npm run test:live`)
 

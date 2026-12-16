@@ -10,6 +10,7 @@ import {
   tokenGate,
   type RemoteProps,
   type SignInEnv,
+  warmUp,
 } from '../src/remote.js';
 import { makeList } from './helpers/factories.js';
 import { asClient, makeMockClient } from './helpers/mock-client.js';
@@ -246,5 +247,15 @@ describe('landing page', () => {
   it('does not show a stale "off" once the token is set', async () => {
     const html = await landingPage(ORIGIN, { enabled: true, status: { at: '2026-10-30T01:50:00.000Z', result: 'off' } }).text();
     expect(html).toContain('Automatic updates: on, not checked yet');
+  });
+});
+
+describe('warm-up at load', () => {
+  // It swallows its own failures so a throw can never stop the Worker starting; only this notices one.
+  it('runs to the end without touching the network', () => {
+    const fetch = vi.spyOn(globalThis, 'fetch');
+    expect(warmUp()).toBe(true);
+    expect(fetch).not.toHaveBeenCalled();
+    fetch.mockRestore();
   });
 });

@@ -1,5 +1,5 @@
 import { OAuthError, OAuthProvider, type OAuthHelpers } from '@cloudflare/workers-oauth-provider';
-import { handleAuthorize, handleMcp, landingPage, refreshProps, tokenGate, type RemoteProps, type UpdateStatus } from './remote.js';
+import { handleAuthorize, handleMcp, landingPage, refreshProps, tokenGate, warmUp, type RemoteProps, type UpdateStatus } from './remote.js';
 import { checkForUpdate, STATUS_KEY, updatesEnabled, WORKER_HOST_KEY } from './update.js';
 
 /**
@@ -16,6 +16,8 @@ interface Env {
   SIGNIN_LIMIT?: RateLimit;
   OAUTH_PROVIDER: OAuthHelpers;
 }
+
+warmUp();
 
 const apiHandler = {
   fetch: (request: Request, _env: Env, ctx: ExecutionContext) => handleMcp(request, ctx.props as RemoteProps),
