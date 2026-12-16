@@ -4,6 +4,27 @@ All notable changes to this project are documented here.
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.7.4] - 2026-12-15
+
+### Changed
+
+- **Remote connector:** the first request after a quiet spell uses less CPU time,
+  because one-time setup now runs while the Worker starts.
+- **Remote connector:** updated the OAuth library it is built on, which no longer
+  follows redirects when it fetches a client's public document.
+- Upgraded zod to version 4. Anyone importing this package as a library alongside zod
+  now needs zod 4.6.6 or later. Tool input schemas no longer state
+  `additionalProperties: false`; unknown arguments are still ignored, as before.
+- Updated the Cloudflare Workers and Node type declarations used for development.
+- Updated the Cloudflare deployment template to use `@mjucius/cozi-mcp` 2.7.3.
+
+### Security
+
+- zod 4.6.7 fixes GHSA-mrhx-c7xc-m3w5, memory exhaustion on oversized arrays. Tool input
+  was already capped.
+- Updated `cross-spawn`, a development dependency that is not in the published files, to
+  7.1.2 (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f).
+
 ## [2.7.3] - 2026-12-09
 
 ### Changed
@@ -425,6 +446,7 @@ tools to 12 — see the migration table in the README.
 
 Initial Python release.
 
+[2.7.4]: https://github.com/mjucius/cozi_mcp/compare/v2.7.3...v2.7.4
 [2.7.3]: https://github.com/mjucius/cozi_mcp/compare/v2.7.2...v2.7.3
 [2.7.2]: https://github.com/mjucius/cozi_mcp/compare/v2.7.1...v2.7.2
 [2.7.1]: https://github.com/mjucius/cozi_mcp/compare/v2.7.0...v2.7.1

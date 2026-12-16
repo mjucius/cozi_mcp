@@ -11,7 +11,7 @@ Node 22+/TypeScript MCP server that exposes Cozi Family Organizer (lists + calen
 ## Development Commands
 
 - `npm install` — install dependencies
-- `npm test` — vitest (264 tests, mocks `CoziClient` at the boundary; no creds needed)
+- `npm test` — vitest (265 tests, mocks `CoziClient` at the boundary; no creds needed)
 - `npm run test:live` — live conformance suite against the real Cozi API (`tests/live/`; reads `creds.env` or `COZI_USERNAME`/`COZI_PASSWORD`, skips without them). ~43 tests, ~2.5 min, self-cleaning. **Required before every release** — see Testing.
 - `npm run typecheck` — `tsc --noEmit`
 - `npm run build` — tsup → `dist/server.js` + `dist/bin.js` + `dist/worker.js`
@@ -93,7 +93,7 @@ Three credential entry points. The two stdio ones share the downstream `getClien
 - `tests/helpers/factories.ts` — `makePerson` / `makeItem` / `makeList` / `makeAppointment` (mirrors prior `conftest.py` factories).
 - `tests/helpers/mock-client.ts` — `makeMockClient()` returns a stand-in with `vi.fn()` for each method.
 
-264 tests total, ~3s wall time, no network access required. `npm test` is the source of truth for counts.
+265 tests total, ~3s wall time, no network access required. `npm test` is the source of truth for counts.
 
 ### Live conformance suite (`tests/live/`, `npm run test:live`)
 
@@ -117,7 +117,7 @@ Release gate, in order: `npm run typecheck`, `npm test`, `npm run test:live` (al
 - **Signing, after every release:** release.yml's `sign-worker` job waits for the maintainer to approve the `worker-signing` environment (required reviewer, `v*` tags only). `scripts/release-sign-ci.mjs` then refuses unless npm's published `worker.js` is byte-identical to the build job's, both report the tag's version, and the key is in the tag's and the previous tag's `update-keys.ts`; it signs and uploads `worker.js` + `worker-manifest.json` + `.sig` to the GitHub release. The job installs no dependencies, and the key (`WORKER_SIGNING_KEY`, the environment's secret) reaches only its last step. `npm run sign-release -- vX.Y.Z --key <(password-manager read …)` signs with the offline key instead, and adds the tag's SSH signature check (one-time: `gpg.ssh.allowedSignersFile`, the script prints the command), a review of the changes and an independent clean rebuild; use it when CI can't sign, such as for the release that adds a new CI key. Both share `scripts/release-lib.mjs`. Until a release is signed, deployed Workers report "latest release not signed yet". Deleting the `.sig` within the 3-day hold stops a release everywhere.
 - **Keys.** The offline key (`c007fd07`) never enters the repo, CI, or a file a dependency's install script could read. The CI key exists only as the `worker-signing` secret, created with `node scripts/release-keygen.mjs - | gh secret set WORKER_SIGNING_KEY --env worker-signing` so it never touches disk. Public halves go in `src/update-keys.ts`, and `tests/version-consistency.test.ts` refuses a release without one. A new key must ship one release before anything is signed with it (Workers verify with the keys of the version they run; both scripts refuse otherwise).
 - **Update contract.** The updater that runs is the *previous* release's, and a user's copy of `deploy/cloudflare` never changes after the button clones it (only `@mjucius/cozi-mcp` moves, and only on a redeploy). So `dist/worker.js` must keep working on the template's original bindings, compatibility date/flags and wrangler; a new required binding, secret or flag ships in two steps, or not at all. Tool changes stay additive (Claude caches tool lists for hours).
-- **Free-plan budgets** the code is written against: 10 ms CPU per request and per cron run (a self-update measured 7 ms on 780 KB), 1,000 KV writes/day (≈2 per token refresh, 0 per MCP call, ~1/day for the updater, about 24/day for the copy of Claude's client document).
+- **Free-plan budgets** the code is written against: 10 ms CPU per request and per cron run (a self-update measured 8.4 ms on 1.1 MB, in production; cold requests often run over, at a 13–15 ms median in 2026-12, without Cloudflare stopping any), 1,000 KV writes/day (≈2 per token refresh, 0 per MCP call, ~1/day for the updater, about 24/day for the copy of Claude's client document).
 
 ### MCPB (.mcpb bundle)
 
