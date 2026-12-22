@@ -6,7 +6,7 @@
     "@mjucius/cozi-mcp": "2.7.4"
   },
   "devDependencies": {
-    "wrangler": "4.154.0"
+    "wrangler": "4.172.1"
   },
   "cloudflare": {
     "bindings": {
