@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@mjucius/cozi-mcp": "2.7.4"
+    "@mjucius/cozi-mcp": "2.7.5"
   },
   "devDependencies": {
     "wrangler": "4.172.1"
