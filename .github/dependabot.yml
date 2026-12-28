@@ -21,12 +21,16 @@ updates:
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
 
-  # The Cloudflare template: move its pin to each new release so new installs start on it.
+  # The Cloudflare template: a backstop for template-pin.yml, which moves its pin to each new
+  # release as soon as the release is signed. The cooldown (3 days if unset) leaves time to
+  # merge that pull request before Dependabot opens a second one for the same version.
   # Wrangler stays pinned by hand; CI builds the template against every commit.
   - package-ecosystem: npm
     directory: /deploy/cloudflare
     schedule:
       interval: daily
+    cooldown:
+      default-days: 14
     allow:
       - dependency-name: "@mjucius/cozi-mcp"
 
