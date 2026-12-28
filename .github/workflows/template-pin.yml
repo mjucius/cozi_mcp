@@ -1,0 +1,108 @@
+name: Template pin
+
+# Opens the pull request that moves deploy/cloudflare to a release, as soon as the release is
+# signed. Merging stays manual. Dependabot does the same job as a backstop, two weeks later
+# (.github/dependabot.yml).
+#
+# This is a separate workflow so that nothing here runs in a job that can reach the signing
+# key, and so that it always runs main's copy of this file, never a tag's.
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  # For a release signed on the maintainer's machine after its Release run had ended.
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: template-pin
+
+jobs:
+  open-pr:
+    name: Open the template's pull request
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write        # push the branch
+      pull-requests: write   # open the pull request
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      # The Release run's own result is not consulted: it fails when CI can't sign, and the
+      # release may still have been signed with the offline key. The signature decides.
+      - name: Find a signed release the template is behind
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          skip() { echo "::notice::$1"; exit 0; }
+
+          TAG=$(gh release view --json tagName --jq .tagName)
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || skip "The latest release, '$TAG', is not a plain version."
+          VERSION="${TAG#v}"
+
+          PINNED=$(node -p "require('./deploy/cloudflare/package.json').dependencies['@mjucius/cozi-mcp']")
+          NEWEST=$(printf '%s\n' "$PINNED" "$VERSION" | sort -V | tail -n 1)
+          [[ "$NEWEST" != "$PINNED" ]] || skip "The template is already on $PINNED; the latest release is $VERSION."
+
+          # The .sig is what deployed Workers go by, and deleting it withdraws a release.
+          SIGNED=$(gh release view "$TAG" --json assets --jq '[.assets[].name] | contains(["worker.js", "worker-manifest.json", "worker-manifest.sig"])')
+          [[ "$SIGNED" == true ]] || skip "$TAG is not signed. Once it is, run this workflow by hand."
+
+          BRANCH="template/cozi-mcp-$VERSION"
+          for HEAD in "$BRANCH" "dependabot/npm_and_yarn/deploy/cloudflare/mjucius/cozi-mcp-$VERSION"; do
+            URL=$(gh pr list --state open --head "$HEAD" --json url --jq '.[].url')
+            [[ -z "$URL" ]] || skip "$URL already moves the template to $VERSION."
+          done
+
+          {
+            echo "version=$VERSION"
+            echo "pinned=$PINNED"
+            echo "branch=$BRANCH"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node
+        if: steps.find.outputs.version
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      # No token in this step, and no package's install scripts run. `npm ci` downloads the
+      # package and checks it against the lockfile, so a version npm doesn't serve stops here.
+      - name: Move the pin and lockfile
+        if: steps.find.outputs.version
+        working-directory: deploy/cloudflare
+        env:
+          VERSION: ${{ steps.find.outputs.version }}
+        run: |
+          npm install "@mjucius/cozi-mcp@$VERSION" --save-exact --package-lock-only --ignore-scripts --prefer-online --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
+
+      # Creating the pull request needs Settings > Actions > General > "Allow GitHub Actions to
+      # create and approve pull requests". If it is off, turn it on and re-run this job.
+      - name: Open the pull request
+        if: steps.find.outputs.version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ steps.find.outputs.version }}
+          PINNED: ${{ steps.find.outputs.pinned }}
+          BRANCH: ${{ steps.find.outputs.branch }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          TITLE="Bump @mjucius/cozi-mcp from $PINNED to $VERSION in /deploy/cloudflare"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$BRANCH"
+          git commit -m "$TITLE" -- deploy/cloudflare/package.json deploy/cloudflare/package-lock.json
+          gh auth setup-git
+          # The branch has no open pull request (checked above), so all --force can replace is
+          # what an earlier run pushed before failing to open one.
+          git push --force origin "$BRANCH"
+          gh pr create --base "$BASE" --head "$BRANCH" --title "$TITLE" --body "Moves the Cloudflare template to [v$VERSION]($GITHUB_SERVER_URL/$GH_REPO/releases/tag/v$VERSION), which is on npm and signed.
+
+          GitHub holds CI on pull requests opened by a workflow: click **Approve workflows to run** below, and merge once it passes."
