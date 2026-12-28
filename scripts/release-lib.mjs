@@ -25,15 +25,28 @@ export function checkVersion(worker, version, pkgVersion) {
   }
 }
 
-/** npm's published dist/worker.js, unpacked under `dir`. `tries` covers a publish that is still propagating. */
-export function publishedWorker(version, dir, tries = 1) {
+const RETRY_MS = 30_000;
+const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+/**
+ * npm's published dist/worker.js, unpacked under `dir`. npm can list a version minutes before
+ * its tarball downloads, so `tries` attempts are made, 30 seconds apart.
+ */
+export function publishedWorker(version, dir, tries = 1, pause = sleep) {
   for (let i = 1; ; i++) {
     try {
       run('npm', ['pack', `${NAME}@${version}`, '--pack-destination', dir, '--prefer-online', '--silent'], dir);
       break;
     } catch (err) {
-      if (i >= tries) throw err;
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 30_000);
+      if (i >= tries) {
+        const waited = tries > 1 ? ` after ${tries} tries over ${((tries - 1) * RETRY_MS) / 60_000} minutes` : '';
+        throw new Error(
+          `Could not download ${NAME}@${version} from npm${waited}; not signing. ` +
+            `Once \`npm pack ${NAME}@${version}\` works, run this again. Last error: ${err.message}`,
+        );
+      }
+      process.stdout.write(`${NAME}@${version} can't be downloaded from npm yet (try ${i} of ${tries}).\n`);
+      pause(RETRY_MS);
     }
   }
   run('tar', ['-xzf', `mjucius-cozi-mcp-${version}.tgz`, 'package/dist/worker.js'], dir);
