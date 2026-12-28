@@ -28,8 +28,9 @@ const work = mkdtempSync(join(tmpdir(), 'cozi-sign-'));
 try {
   const built = readFileSync(workerPath);
   checkVersion(built, version, JSON.parse(readFileSync('package.json', 'utf8')).version);
-  // The publish job finished moments ago; give the registry up to five minutes.
-  const published = publishedWorker(version, work, 10);
+  // The publish job may have finished moments ago; give the registry 15 minutes (2.7.5's
+  // tarball took about 7).
+  const published = publishedWorker(version, work, 31);
   if (!built.equals(published)) {
     throw new Error(`The build job's worker.js (${sha256(built)}) differs from npm's (${sha256(published)}); not signing.`);
   }
